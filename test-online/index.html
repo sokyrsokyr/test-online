@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta charset="UTF-8">
+<title>Тестирование</title>
+
+<style>
+body {
+  font-family: Arial, sans-serif;
+  background: #111;
+  color: #eee;
+  padding: 10px; /* меньше для телефонов */
+}
+
+#quiz {
+  max-width: 600px; /* чтобы не растягивалось слишком */
+  margin: 0 auto;   /* центрируем */
+}
+
+.tabs{
+margin-bottom:20px;
+}
+
+.tab{
+padding:10px 20px;
+margin-right:5px;
+border:none;
+cursor:pointer;
+background:#333;
+color:white;
+}
+
+.tab.active{
+background:#0a84ff;
+}
+
+.question{
+margin-bottom:20px;
+padding:10px;
+background:#1e1e1e;
+border-radius:8px;
+}
+
+.answer{
+display:block;
+padding:12px 10px;
+font-size: 16px;
+border-radius:5px;
+cursor:pointer;
+}
+
+.answer.correct{
+background:#1f6f3f;
+color:#c8ffd8;
+}
+
+.answer.wrong{
+background:#6f1f1f;
+color:#ffd6d6;
+}
+
+.result{
+margin-top:10px;
+display:none;
+font-weight:bold;
+}
+
+button{
+padding:12px 20px;
+font-size:18px;
+margin-top:20px;
+cursor:pointer;
+}
+
+@media (max-width: 480px) {
+  body {
+    padding: 5px;
+  }
+  .tab {
+    padding: 8px 12px;
+    font-size: 14px;
+  }
+  .answer {
+    padding: 10px 8px;
+    font-size: 14px;
+  }
+  button {
+    font-size: 16px;
+  }
+}
+
+
+</style>
+
+</head>
+<body>
+
+<h1>Экзаменационный тест</h1>
+
+<div class="tabs">
+<button class="tab active" onclick="loadVariant(1)">Вариант 1</button>
+<button class="tab" onclick="loadVariant(2)">Вариант 2</button>
+<button class="tab" onclick="loadVariant(3)">Вариант 3</button>
+<button class="tab" onclick="loadVariant(4)">Вариант 4</button>
+</div>
+
+<div id="quiz"></div>
+
+<button onclick="checkFinal()">Проверить</button>
+<p id="finalResult"></p>
+
+<script>
+
+let questions = []
+let shuffledQuestions = []
+let userAnswers = []
+
+function loadVariant(num){
+
+document.querySelectorAll(".tab").forEach(t=>t.classList.remove("active"))
+document.querySelectorAll(".tab")[num-1].classList.add("active")
+
+const script=document.createElement("script")
+script.src=`variant${num}.js?${Date.now()}`
+
+script.onload=()=>{
+startQuiz()
+}
+
+document.body.appendChild(script)
+
+}
+
+function startQuiz(){
+
+const quizContainer=document.getElementById("quiz")
+quizContainer.innerHTML=""
+
+shuffledQuestions=[...questions].sort(()=>Math.random()-0.5)
+userAnswers=new Array(shuffledQuestions.length).fill(null)
+
+shuffledQuestions.forEach((q,index)=>{
+
+const div=document.createElement("div")
+div.className="question"
+
+const answers=q.answers.map((text,i)=>({
+text,
+index:i
+}))
+
+answers.sort(()=>Math.random()-0.5)
+
+let html=`<p>${q.question}</p>`
+
+answers.forEach(a=>{
+html+=`
+<label class="answer" data-index="${a.index}">
+<input type="radio" name="q${index}" value="${a.index}">
+${a.text}
+</label>
+`
+})
+
+html+=`<div class="result" id="result${index}"></div>`
+
+div.innerHTML=html
+quizContainer.appendChild(div)
+
+div.querySelectorAll(`input[name="q${index}"]`).forEach(input=>{
+input.addEventListener("change",()=>checkAnswer(index,input))
+})
+
+})
+
+}
+
+function checkAnswer(index,input){
+
+const q=shuffledQuestions[index]
+const selected=Number(input.value)
+
+userAnswers[index]=selected
+
+const block=document.querySelectorAll(".question")[index]
+const result=document.getElementById(`result${index}`)
+const answers=block.querySelectorAll(".answer")
+
+answers.forEach(label=>{
+
+const inp=label.querySelector("input")
+inp.disabled=true
+
+const original=Number(label.dataset.index)
+
+if(original===q.correct){
+label.classList.add("correct")
+}
+
+if(original===selected && selected!==q.correct){
+label.classList.add("wrong")
+}
+
+})
+
+result.textContent=
+selected===q.correct
+?"✔ Правильно"
+:"✘ Неправильно. Правильный ответ выделен зелёным"
+
+result.style.display="block"
+
+}
+
+function checkFinal(){
+
+let score=0
+
+shuffledQuestions.forEach((q,i)=>{
+if(userAnswers[i]===q.correct){
+score++
+}
+})
+
+document.getElementById("finalResult").textContent=
+`Результат: ${score} из ${shuffledQuestions.length}`
+
+}
+
+loadVariant(1);
+
+</script>
+
+</body>
+</html>
